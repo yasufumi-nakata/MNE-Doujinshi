@@ -35,34 +35,58 @@ files = files/introduction.md \
 
 outfile = out.pdf
 twoside = twoside.pdf
-outhtml = out.html
+html = out.html
+
+open_cmd = $(shell if command -v xdg-open >/dev/null 2>&1; then echo xdg-open; else echo open; fi)
+
+detect_font = $(strip $(shell sh -c '\
+if command -v fc-list >/dev/null 2>&1; then \
+  for f in $(1); do \
+    if fc-list : family | grep -Fqi "$$f"; then \
+      echo "$$f"; \
+      exit 0; \
+    fi; \
+  done; \
+fi'))
+
+serif_font_candidates = "Noto Serif CJK JP" "Noto Serif CJK" "IPAexMincho" "Hiragino Mincho ProN" "Hiragino Mincho Pro" "Yu Mincho" "HaranoAjiMincho-Regular"
+cjk_font_candidates = "Noto Sans CJK JP" "Noto Sans CJK" "IPAexGothic" "Hiragino Sans" "Yu Gothic" "HaranoAjiGothic-Regular"
+
+MAINFONT ?= $(call detect_font,$(serif_font_candidates))
+CJKMAINFONT ?= $(call detect_font,$(cjk_font_candidates))
+
+mainfont_option = $(if $(MAINFONT),-V mainfont="$(MAINFONT)",)
+cjkmainfont_option = $(if $(CJKMAINFONT),-V CJKmainfont="$(CJKMAINFONT)",)
 
 latex_twoside = -V documentclass=ltjarticle \
   -V geometry:left=3cm \
   -V geometry:right=1cm \
-  -V geometry:twoside# \
-  -V CJKmainfont=IPAexGothic
+  -V geometry:twoside#
 
 latex = -V documentclass=ltjarticle \
   -V geometry:left=2cm \
-  -V geometry:right=2cm# \
-  -V CJKmainfont=IPAexGothic
+  -V geometry:right=2cm#
 
 markdown_extention = -f markdown+hard_line_breaks+emoji
 latex_packages = --listings
 writer = --toc \
     --toc-depth=3 \
     -T MNE同人誌 \
-    --indented-code-classes=python,bash \
-    --pdf-engine=lualatex\
-	-V mainfont=NotoSerifCJK-Regular
+    --indented-code-classes=python,bash
+writer_pdf = --pdf-engine=lualatex \
+    $(mainfont_option) \
+    $(cjkmainfont_option)
 
 all: $(files)
-	pandoc -o $(outfile) $(writer) $(latex_packages) $(latex) $(markdown_extention) $(files)
-	xdg-open $(outfile)
+	pandoc -o $(outfile) $(writer) $(writer_pdf) $(latex_packages) $(latex) $(markdown_extention) $(files)
+	$(open_cmd) $(outfile)
 
 twoside:
-	pandoc -o $(twoside) $(writer) $(latex_packages) $(latex_twoside) $(markdown_extention) $(files)
+	pandoc -o $(twoside) $(writer) $(writer_pdf) $(latex_packages) $(latex_twoside) $(markdown_extention) $(files)
 
 html: $(files)
 	pandoc -o $(html) $(writer) $(markdown_extention) $(files) -c github.css
+
+font-info:
+	@echo "MAINFONT=$(MAINFONT)"
+	@echo "CJKMAINFONT=$(CJKMAINFONT)"

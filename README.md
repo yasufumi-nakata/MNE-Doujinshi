@@ -29,4 +29,9 @@
 でも、一人じゃ無理！英語苦手なんです><
 
 ## コンパイルについて
-これ、pandocのバージョン上がると何故かコンパイルできないです(´・ω・｀)
+`make all` で PDF、`make html` で HTML を生成できます。
+
+フォントは `Makefile` 側で自動検出するようにしています。  
+必要なら明示指定できます:
+
+`make all MAINFONT="Noto Serif CJK JP" CJKMAINFONT="Noto Sans CJK JP"`
