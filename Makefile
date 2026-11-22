@@ -77,11 +77,21 @@ writer_pdf = --pdf-engine=lualatex \
     $(mainfont_option) \
     $(cjkmainfont_option)
 
+# Warn (without stopping the build) when a font could not be detected,
+# so a later pandoc/lualatex failure is not silent.
+define warn_fonts
+@if [ -z "$(MAINFONT)" ]; then echo "WARNING: No serif font detected for MAINFONT. If the PDF build fails, set it explicitly, e.g. make MAINFONT=\"Noto Serif CJK JP\"" >&2; fi
+@if [ -z "$(CJKMAINFONT)" ]; then echo "WARNING: No CJK font detected for CJKMAINFONT. If the PDF build fails, set it explicitly, e.g. make CJKMAINFONT=\"Noto Sans CJK JP\"" >&2; fi
+@if { [ -z "$(MAINFONT)" ] || [ -z "$(CJKMAINFONT)" ]; } && ! command -v fc-list >/dev/null 2>&1; then echo "WARNING: fc-list (fontconfig) was not found, so fonts cannot be detected automatically. Install fontconfig or pass the font names as above." >&2; fi
+endef
+
 all: $(files)
+	$(warn_fonts)
 	pandoc -o $(outfile) $(writer) $(writer_pdf) $(latex_packages) $(latex) $(markdown_extention) $(files)
 	$(open_cmd) $(outfile)
 
 twoside:
+	$(warn_fonts)
 	pandoc -o $(twoside) $(writer) $(writer_pdf) $(latex_packages) $(latex_twoside) $(markdown_extention) $(files)
 
 html: $(files)
@@ -90,3 +100,4 @@ html: $(files)
 font-info:
 	@echo "MAINFONT=$(MAINFONT)"
 	@echo "CJKMAINFONT=$(CJKMAINFONT)"
+	$(warn_fonts)
